@@ -1,0 +1,4 @@
+user_id,department,salary,status
+101,Sales,1000,Active
+102,HR,2000,Inactive
+103,Eng,5000,Active

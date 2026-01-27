@@ -1,0 +1,16 @@
+[
+    {
+        "user_id":101,
+        "department":"Sales",
+        "salary":1000,
+        "status":"Active",
+        "bonus":100.0
+    },
+    {
+        "user_id":103,
+        "department":"Eng",
+        "salary":5000,
+        "status":"Active",
+        "bonus":500.0
+    }
+]
