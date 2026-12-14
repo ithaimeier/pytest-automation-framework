@@ -3,9 +3,8 @@ File helper utility for reading test data files.
 Supports JSON and other formats for expected content validation.
 """
 import json
-import os
-from typing import Any, Dict, List
 from pathlib import Path
+from typing import Any
 
 
 class FileHelper:
@@ -37,7 +36,7 @@ class FileHelper:
             return json.load(f)
 
     @staticmethod
-    def read_expected_content(resource_name: str) -> List[Dict]:
+    def read_expected_content(resource_name: str) -> list[dict]:
         """
         Read expected content for a specific resource
 

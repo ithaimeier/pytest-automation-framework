@@ -3,9 +3,10 @@ Test suite for Posts API endpoints.
 Demonstrates CRUD operations testing and validation strategies.
 """
 import pytest
-from utils.test_data import PostsTestData
+
 from config.config import config
 from utils.models import Post
+from utils.test_data import PostsTestData
 
 
 class TestPostsAPI:

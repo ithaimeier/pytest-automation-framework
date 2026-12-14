@@ -2,10 +2,9 @@
 Test suite for Users API endpoints.
 Demonstrates complex object validation and nested data testing.
 """
-import pytest
-from utils.test_data import UsersTestData
 from config.config import config
 from utils.models import User
+from utils.test_data import UsersTestData
 
 
 class TestUsersAPI:

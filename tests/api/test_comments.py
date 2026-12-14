@@ -3,9 +3,10 @@ Test suite for Comments API endpoints.
 Demonstrates relationship testing and data validation.
 """
 import pytest
-from utils.test_data import CommentsTestData
+
 from config.config import config
 from utils.models import Comment
+from utils.test_data import CommentsTestData
 
 
 class TestCommentsAPI:

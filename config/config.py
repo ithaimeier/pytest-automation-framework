@@ -6,6 +6,7 @@ environment variables, with defaults that target the public JSONPlaceholder API.
     REQUEST_TIMEOUT   HTTP request timeout in seconds (default: 10)
 """
 import os
+from typing import ClassVar
 
 
 class Config:
@@ -14,7 +15,7 @@ class Config:
     BASE_URL = os.getenv("BASE_URL", "https://jsonplaceholder.typicode.com").rstrip("/")
     DEFAULT_TIMEOUT = float(os.getenv("REQUEST_TIMEOUT", "10"))
 
-    ENDPOINTS = {
+    ENDPOINTS: ClassVar[dict[str, str]] = {
         "posts": "/posts",
         "users": "/users",
         "comments": "/comments",

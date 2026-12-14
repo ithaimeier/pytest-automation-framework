@@ -3,13 +3,14 @@ UI tests for content validation on JSONPlaceholder website.
 Validates displayed content against expected baseline data.
 """
 import json
+
 import pytest
 from playwright.sync_api import Page
 from pydantic import TypeAdapter
 
 from pages.home_page import HomePage
-from utils.models import Post
 from utils.file_helper import FileHelper
+from utils.models import Post
 
 
 class TestContentValidation:

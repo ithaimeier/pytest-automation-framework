@@ -2,7 +2,7 @@
 Base Page Object with common functionality.
 All page objects inherit from this class.
 """
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page
 
 
 class BasePage:

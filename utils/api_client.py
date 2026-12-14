@@ -2,7 +2,7 @@
 API Client module providing reusable methods for API interactions.
 This promotes DRY principles and makes tests cleaner.
 """
-from typing import Any, Dict, Optional, Type, TypeVar
+from typing import Self, TypeVar
 
 import requests
 from pydantic import BaseModel, TypeAdapter
@@ -21,18 +21,18 @@ class APIClient:
             client.get("/posts")
     """
 
-    def __init__(self, base_url: Optional[str] = None):
+    def __init__(self, base_url: str | None = None):
         self.base_url = base_url or config.BASE_URL
         self.session = requests.Session()
         self.timeout = config.DEFAULT_TIMEOUT
 
-    def __enter__(self) -> "APIClient":
+    def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, *exc_info: Any) -> None:
+    def __exit__(self, *exc_info: object) -> None:
         self.close()
 
-    def get(self, endpoint: str, params: Optional[Dict] = None) -> requests.Response:
+    def get(self, endpoint: str, params: dict | None = None) -> requests.Response:
         """
         Perform GET request
 
@@ -47,8 +47,8 @@ class APIClient:
         response = self.session.get(url, params=params, timeout=self.timeout)
         return response
 
-    def post(self, endpoint: str, data: Optional[Dict] = None,
-             json: Optional[Dict] = None) -> requests.Response:
+    def post(self, endpoint: str, data: dict | None = None,
+             json: dict | None = None) -> requests.Response:
         """
         Perform POST request
 
@@ -64,8 +64,8 @@ class APIClient:
         response = self.session.post(url, data=data, json=json, timeout=self.timeout)
         return response
 
-    def put(self, endpoint: str, data: Optional[Dict] = None,
-            json: Optional[Dict] = None) -> requests.Response:
+    def put(self, endpoint: str, data: dict | None = None,
+            json: dict | None = None) -> requests.Response:
         """
         Perform PUT request
 
@@ -123,7 +123,7 @@ class APIClient:
         """
         return response.elapsed.total_seconds() < max_time
 
-    def validate_schema(self, response: requests.Response, model: Type[ModelT]) -> ModelT:
+    def validate_schema(self, response: requests.Response, model: type[ModelT]) -> ModelT:
         """
         Validate a single-object JSON response against a pydantic model.
 
@@ -132,7 +132,7 @@ class APIClient:
         """
         return model.model_validate(response.json())
 
-    def validate_list_schema(self, response: requests.Response, model: Type[ModelT]) -> list[ModelT]:
+    def validate_list_schema(self, response: requests.Response, model: type[ModelT]) -> list[ModelT]:
         """
         Validate a JSON array response where every item must match a pydantic model.
 

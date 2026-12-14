@@ -3,10 +3,11 @@ Pytest configuration and fixtures for the entire test suite.
 Provides shared fixtures for both API and UI tests.
 Integrates Playwright traces with Allure reports.
 """
-import pytest
-import allure
-from playwright.sync_api import Page, Browser, BrowserContext
 from pathlib import Path
+
+import allure
+import pytest
+from playwright.sync_api import Browser, BrowserContext
 
 
 @pytest.fixture(scope="session")

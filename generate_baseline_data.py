@@ -11,9 +11,9 @@ from pathlib import Path
 project_root = Path(__file__).parent
 sys.path.insert(0, str(project_root))
 
+from config.config import config
 from utils.api_client import APIClient
 from utils.file_helper import FileHelper
-from config.config import config
 
 
 def generate_baseline_data():
