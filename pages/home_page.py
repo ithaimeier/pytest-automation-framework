@@ -65,7 +65,8 @@ class HomePage(BasePage):
         return self.get_text_content(self.PRE_ELEMENT)
 
     def wait_for_json_content(self) -> None:
-        """Wait for JSON content to load"""
+        """Wait until the JSON response has fully loaded into the <pre> element"""
+        self.page.wait_for_load_state("load")
         self.wait_for_selector(self.PRE_ELEMENT)
 
     def is_on_homepage(self) -> bool:
