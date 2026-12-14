@@ -5,7 +5,10 @@ Validates displayed content against expected baseline data.
 import json
 import pytest
 from playwright.sync_api import Page
+from pydantic import TypeAdapter
+
 from pages.home_page import HomePage
+from utils.models import Post
 from utils.file_helper import FileHelper
 
 
@@ -97,26 +100,9 @@ class TestContentValidation:
         self.home_page.click_posts_link()
         self.home_page.wait_for_json_content()
 
-        displayed_content = self.home_page.get_json_content()
-        displayed_posts = json.loads(displayed_content)
+        displayed_posts = TypeAdapter(list[Post]).validate_json(self.home_page.get_json_content())
 
-        required_fields = ['userId', 'id', 'title', 'body']
-
-        # Check first 10 posts for required fields
-        for i, post in enumerate(displayed_posts[:10]):
-            for field in required_fields:
-                assert field in post, \
-                    f"Post {i + 1} should have '{field}' field"
-
-            # Type validation
-            assert isinstance(post['userId'], int), \
-                f"Post {i + 1} userId should be integer"
-            assert isinstance(post['id'], int), \
-                f"Post {i + 1} id should be integer"
-            assert isinstance(post['title'], str), \
-                f"Post {i + 1} title should be string"
-            assert isinstance(post['body'], str), \
-                f"Post {i + 1} body should be string"
+        assert len(displayed_posts) == 100
 
     def test_total_counts(self):
         """Test that resource counts are as expected"""

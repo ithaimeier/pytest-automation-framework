@@ -43,8 +43,6 @@ class UsersTestData:
         "website": "hildegard.org"
     }
 
-    REQUIRED_USER_FIELDS = ["id", "name", "username", "email"]
-
 
 class CommentsTestData:
     """Test data for comments API tests"""
@@ -55,5 +53,3 @@ class CommentsTestData:
         "email": "test@example.com",
         "body": "This is a test comment body."
     }
-
-    REQUIRED_COMMENT_FIELDS = ["postId", "id", "name", "email", "body"]

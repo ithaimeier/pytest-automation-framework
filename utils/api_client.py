@@ -2,21 +2,35 @@
 API Client module providing reusable methods for API interactions.
 This promotes DRY principles and makes tests cleaner.
 """
+from typing import Any, Dict, Optional, Type, TypeVar
+
 import requests
-from typing import Dict, Optional, Any
+from pydantic import BaseModel, TypeAdapter
+
 from config.config import config
+
+ModelT = TypeVar("ModelT", bound=BaseModel)
 
 
 class APIClient:
     """
     Base API client with common HTTP methods.
-    Handles requests and provides a clean interface for tests.
+    Use as a context manager so the underlying session is always closed:
+
+        with APIClient() as client:
+            client.get("/posts")
     """
 
-    def __init__(self, base_url: str = None):
+    def __init__(self, base_url: Optional[str] = None):
         self.base_url = base_url or config.BASE_URL
         self.session = requests.Session()
         self.timeout = config.DEFAULT_TIMEOUT
+
+    def __enter__(self) -> "APIClient":
+        return self
+
+    def __exit__(self, *exc_info: Any) -> None:
+        self.close()
 
     def get(self, endpoint: str, params: Optional[Dict] = None) -> requests.Response:
         """
@@ -108,6 +122,24 @@ class APIClient:
             True if response time is acceptable, False otherwise
         """
         return response.elapsed.total_seconds() < max_time
+
+    def validate_schema(self, response: requests.Response, model: Type[ModelT]) -> ModelT:
+        """
+        Validate a single-object JSON response against a pydantic model.
+
+        Raises:
+            pydantic.ValidationError listing every field that does not match
+        """
+        return model.model_validate(response.json())
+
+    def validate_list_schema(self, response: requests.Response, model: Type[ModelT]) -> list[ModelT]:
+        """
+        Validate a JSON array response where every item must match a pydantic model.
+
+        Raises:
+            pydantic.ValidationError naming the index and field of each mismatch
+        """
+        return TypeAdapter(list[model]).validate_python(response.json())
 
     def close(self):
         """Close the session"""
