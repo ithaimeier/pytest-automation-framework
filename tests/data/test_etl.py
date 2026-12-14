@@ -1,64 +1,69 @@
+import json
+
 import pytest
-import pandas as pd
-import os
-from src.etl_process import run_etl_pipeline, INPUT_FILE, OUTPUT_FILE
+
+from src.etl_process import run_etl_pipeline
 
 
-# --- THE SETUP (Fixture) ---
-@pytest.fixture
-def setup_test_data():
-    """
-    Creates a controlled CSV file before the test runs.
-    This ensures we aren't testing against random data.
-    """
-    # 1. Define specific scenarios (Active vs Inactive)
-    data = [
+def read_output(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def test_etl_keeps_active_users_and_calculates_bonus(write_csv, output_file):
+    source = write_csv([
         {"user_id": 101, "department": "Sales", "salary": 1000, "status": "Active"},
-        {"user_id": 102, "department": "HR", "salary": 2000, "status": "Inactive"},  # Should be removed
-        {"user_id": 103, "department": "Eng", "salary": 5000, "status": "Active"}
-    ]
+        {"user_id": 102, "department": "HR", "salary": 2000, "status": "Inactive"},
+        {"user_id": 103, "department": "Eng", "salary": 5000, "status": "Active"},
+        {"user_id": 104, "department": "Eng", "salary": 3000, "status": None},
+    ])
 
-    # 2. Save as CSV (mocking the 'Extract' phase)
-    df = pd.DataFrame(data)
-    os.makedirs(os.path.dirname(INPUT_FILE), exist_ok=True)
-    df.to_csv(INPUT_FILE, index=False)
+    run_etl_pipeline(source, output_file)
 
-    print("\n[Fixture] Created temporary test CSV.")
-
-    # 3. Pass control to the test function
-    yield
-
-    # 4. Teardown (Optional: Clean up after test)
-    # if os.path.exists(INPUT_FILE):
-    #     os.remove(INPUT_FILE)
-    print("[Fixture] Test finished.")
+    result = read_output(output_file)
+    assert [row["user_id"] for row in result] == [101, 103], "Inactive and empty-status users should be dropped"
+    assert {row["user_id"]: row["bonus"] for row in result} == {101: 100.0, 103: 500.0}
 
 
-# --- THE TEST ---
-def test_etl_removes_inactive_users_and_calculates_bonus(setup_test_data):
-    """
-    Verifies the ETL pipeline logic.
-    Argument 'setup_test_data' tells pytest to run the fixture above first.
-    """
-    # 1. ACT (Run the application)
-    run_etl_pipeline()
+def test_etl_rounds_bonus_to_two_decimals(write_csv, output_file):
+    source = write_csv([{"user_id": 1, "department": "Sales", "salary": 12345.678, "status": "Active"}])
 
-    # 2. ASSERT (Verify results)
-    assert os.path.exists(OUTPUT_FILE), "Output JSON file was not created!"
+    run_etl_pipeline(source, output_file)
 
-    # Load the result back into Pandas to check it
-    df_result = pd.read_json(OUTPUT_FILE)
+    assert read_output(output_file)[0]["bonus"] == 1234.57
 
-    # Check 1: Did we filter out the 'Inactive' user?
-    # We started with 3 rows, 1 was inactive. Should have 2 left.
-    assert len(df_result) == 2, f"Expected 2 rows, but found {len(df_result)}"
 
-    # Check 2: Verify the logic (Bonus = 10% of Salary)
-    # Let's check User 101 (Salary 1000 -> Bonus should be 100)
+def test_etl_with_header_only_input_writes_empty_list(write_csv, output_file):
+    source = write_csv([])
 
-    # Filter to find user 101
-    user_101 = df_result[df_result['user_id'] == 101].iloc[0]
+    run_etl_pipeline(source, output_file)
 
-    assert user_101['bonus'] == 100.0, f"Bonus calculation failed! Got {user_101['bonus']}"
+    assert read_output(output_file) == []
 
-    print("\n✅ Test Passed: Logic validated!")
+
+def test_etl_with_no_active_users_writes_empty_list(write_csv, output_file):
+    source = write_csv([
+        {"user_id": 1, "department": "HR", "salary": 1000, "status": "Inactive"},
+        {"user_id": 2, "department": "HR", "salary": 2000, "status": None},
+    ])
+
+    run_etl_pipeline(source, output_file)
+
+    assert read_output(output_file) == []
+
+
+def test_etl_missing_column_raises_clear_error(write_csv, output_file):
+    source = write_csv(
+        [{"user_id": 1, "department": "HR", "status": "Active"}],
+        columns=("user_id", "department", "status"),
+    )
+
+    with pytest.raises(ValueError, match="missing required columns: salary"):
+        run_etl_pipeline(source, output_file)
+
+    assert not output_file.exists()
+
+
+def test_etl_missing_input_file_raises(tmp_path, output_file):
+    with pytest.raises(FileNotFoundError):
+        run_etl_pipeline(tmp_path / "does_not_exist.csv", output_file)

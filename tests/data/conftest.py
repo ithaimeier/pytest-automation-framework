@@ -1,34 +1,21 @@
-# tests/conftest.py
-import pytest
+from pathlib import Path
+
 import pandas as pd
-import os
-from src.etl_process import INPUT_FILE
+import pytest
 
 
 @pytest.fixture
-def setup_test_data():
-    """
-    Infrastructure: Creates a controlled CSV file before tests run.
-    Scope: This can be shared across multiple test files.
-    """
-    print("\n[Infra] Setting up test data...")
+def write_csv(tmp_path: Path):
+    """Return a helper that writes rows (list of dicts) to a CSV under tmp_path and returns its path."""
 
-    # 1. Define specific scenarios
-    data = [
-        {"user_id": 101, "department": "Sales", "salary": 1000, "status": "Active"},
-        {"user_id": 102, "department": "HR", "salary": 2000, "status": "Inactive"},
-        {"user_id": 103, "department": "Eng", "salary": 5000, "status": "Active"}
-    ]
+    def _write(rows, columns=("user_id", "department", "salary", "status"), name="source_users.csv") -> Path:
+        path = tmp_path / name
+        pd.DataFrame(rows, columns=list(columns)).to_csv(path, index=False)
+        return path
 
-    # 2. Save as CSV
-    os.makedirs(os.path.dirname(INPUT_FILE), exist_ok=True)
-    df = pd.DataFrame(data)
-    df.to_csv(INPUT_FILE, index=False)
+    return _write
 
-    # 3. Yield control to the test
-    yield
 
-    # 4. Teardown (Optional cleaning)
-    # print("[Infra] Tearing down...")
-    # if os.path.exists(INPUT_FILE):
-    #    os.remove(INPUT_FILE)
+@pytest.fixture
+def output_file(tmp_path: Path) -> Path:
+    return tmp_path / "processed_users.json"
