@@ -1,10 +1,9 @@
-import pandas as pd
 import random
-import os
-from typing import List
+from pathlib import Path
 
-# Define the path where we want to save our data
-OUTPUT_PATH = "data/source_users.csv"
+import pandas as pd
+
+OUTPUT_PATH = Path(__file__).resolve().parent.parent / "data" / "source_users.csv"
 
 
 def generate_user_data(num_rows: int = 100) -> None:
@@ -39,8 +38,7 @@ def generate_user_data(num_rows: int = 100) -> None:
     })
 
     # 3. Save to CSV
-    # Ensure the 'data' directory exists, if not create it
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     df.to_csv(OUTPUT_PATH, index=False)
     print(f"✅ Success! File saved to: {OUTPUT_PATH}")
