@@ -26,77 +26,34 @@ def browser_context_args(browser_context_args):
 
 
 @pytest.fixture(scope="function")
-def context(browser: Browser, request):
+def context(browser: Browser, browser_context_args, request):
     """
-    Create a new browser context for each test with tracing enabled.
-    Ensures test isolation and captures traces on failure.
-    Automatically attaches traces to Allure reports.
+    Create a new browser context per test with tracing enabled.
+    On failure, save the trace and attach it to the Allure report.
     """
-    context = browser.new_context()
-
-    # Start tracing before test
+    context = browser.new_context(**browser_context_args)
     context.tracing.start(screenshots=True, snapshots=True, sources=True)
 
     yield context
 
-    # Stop tracing after test
-    # Save trace only if test failed
-    if hasattr(request.node, 'rep_call') and request.node.rep_call.failed:
+    rep_call = getattr(request.node, "rep_call", None)
+    if rep_call is not None and rep_call.failed:
         trace_path = Path("test-results") / f"{request.node.name}-{browser.browser_type.name}" / "trace.zip"
         trace_path.parent.mkdir(parents=True, exist_ok=True)
         context.tracing.stop(path=str(trace_path))
-
-        # Attach trace to Allure report
-        if trace_path.exists():
-            # Attach the trace file as downloadable attachment
-            allure.attach.file(
-                str(trace_path),
-                name="Playwright Trace",
-                attachment_type=allure.attachment_type.ZIP,
-                extension="zip"
-            )
-
-            # Add a link to trace.playwright.dev
-            trace_viewer_url = "https://trace.playwright.dev"
-            allure.dynamic.link(
-                trace_viewer_url,
-                link_type="trace_viewer",
-                name="🔍 Open Trace Viewer"
-            )
-
-            # Add helpful description with instructions
-            current_description = getattr(request.function, '__doc__', '') or ''
-            trace_instructions = f"""
-
----
-
-## 🔍 Debug Information
-
-**Trace file location:** `{trace_path}`
-
-### To view this trace:
-
-**Option 1: Web Viewer (Easiest)**
-1. Download the "Playwright Trace" attachment below
-2. Go to [trace.playwright.dev](https://trace.playwright.dev)
-3. Drag & drop the downloaded trace.zip file
-
-**Option 2: Local Viewer**
-```bash
-playwright show-trace {trace_path}
-```
-
-The trace includes:
-- 📸 Screenshots at each step
-- 🌐 Network requests and responses
-- 📝 Console logs
-- 🎯 DOM snapshots
-- ⏱️ Timeline of actions
-
-            """
-            allure.dynamic.description(current_description + trace_instructions)
+        allure.attach.file(
+            str(trace_path),
+            name="Playwright Trace",
+            attachment_type=allure.attachment_type.ZIP,
+            extension="zip",
+        )
+        allure.dynamic.link("https://trace.playwright.dev", link_type="trace_viewer", name="Open Trace Viewer")
+        description = request.function.__doc__ or ""
+        allure.dynamic.description(
+            f"{description}\n\nTrace: `{trace_path}`. Open the attachment at "
+            f"https://trace.playwright.dev or run `playwright show-trace {trace_path}`."
+        )
     else:
-        # Test passed, just stop tracing without saving
         context.tracing.stop()
 
     context.close()
