@@ -1,49 +1,35 @@
 """
-Configuration module for the API automation framework.
-Centralized configuration management for different environments.
+Test configuration. Values that differ between environments are read from
+environment variables, with defaults that target the public JSONPlaceholder API.
+
+    BASE_URL          API and site under test (default: https://jsonplaceholder.typicode.com)
+    REQUEST_TIMEOUT   HTTP request timeout in seconds (default: 10)
 """
 import os
-from typing import Dict
 
 
 class Config:
-    """Base configuration class"""
+    """Configuration for the API and UI suites."""
 
-    # API Base URLs
-    BASE_URL = "https://jsonplaceholder.typicode.com"
+    BASE_URL = os.getenv("BASE_URL", "https://jsonplaceholder.typicode.com").rstrip("/")
+    DEFAULT_TIMEOUT = float(os.getenv("REQUEST_TIMEOUT", "10"))
 
-    # Timeouts
-    DEFAULT_TIMEOUT = 10
-
-    # Endpoints
     ENDPOINTS = {
-        'posts': '/posts',
-        'users': '/users',
-        'comments': '/comments',
-        'albums': '/albums',
-        'photos': '/photos'
+        "posts": "/posts",
+        "users": "/users",
+        "comments": "/comments",
+        "albums": "/albums",
+        "photos": "/photos",
     }
 
-    # Expected status codes
     STATUS_OK = 200
     STATUS_CREATED = 201
     STATUS_NOT_FOUND = 404
 
     @classmethod
     def get_endpoint_url(cls, endpoint: str) -> str:
-        """Get full URL for an endpoint"""
+        """Get the full URL for a named endpoint."""
         return f"{cls.BASE_URL}{cls.ENDPOINTS.get(endpoint, '')}"
 
 
-class TestConfig(Config):
-    """Test environment configuration"""
-    DEBUG = True
-
-
-class ProdConfig(Config):
-    """Production environment configuration"""
-    DEBUG = False
-
-
-# Default to test config
-config = TestConfig()
+config = Config()

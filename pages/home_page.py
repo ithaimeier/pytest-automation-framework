@@ -3,6 +3,8 @@ Home Page Object for JSONPlaceholder website.
 Encapsulates interactions with the homepage.
 """
 from playwright.sync_api import Page
+
+from config.config import config
 from pages.base_page import BasePage
 
 
@@ -10,7 +12,7 @@ class HomePage(BasePage):
     """Page object for JSONPlaceholder homepage"""
 
     # URL
-    URL = "https://jsonplaceholder.typicode.com/"
+    URL = f"{config.BASE_URL}/"
 
     # Selectors
     POSTS_LINK = "/posts"
